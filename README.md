@@ -2,7 +2,22 @@
 
 A developer-focused macOS file browser built with Rust, GPUI and Laravel Rust.
 
+![Pfadfinder browsing its own project folder with the benchmarks directory selected](docs/screenshots/project.png)
+
 Find a project by typing a few letters, check its Git status, and open it in your preferred editor or terminal. Developer storage measures build and dependency folders such as Cargo’s `target`, `node_modules`, Python virtual environments and Xcode DerivedData. Sizes are logical bytes. Moving a folder to Trash also moves everything inside it.
+
+<details>
+<summary>See recursive search and quick actions</summary>
+
+Press ⌘F and type `ext:rs in:src` to find Rust files in source directories.
+
+![Search results showing 15 Rust files in the core and native crates](docs/screenshots/search.png)
+
+Right-click a result or press ⌘K to open it in your editor, launch a terminal in its folder, or copy its path.
+
+![Quick actions for conversion.rs with editor and terminal shortcuts](docs/screenshots/actions.png)
+
+</details>
 
 ## Build and run
 
