@@ -1,0 +1,26 @@
+[package]
+name = "pfadfinder-native"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["desktop"]
+desktop = ["dep:gpui", "dep:gpui_platform", "dep:gpui-kit-assets", "dep:gpui-component"]
+
+[[bin]]
+name = "pfadfinder-native"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[dependencies]
+pfadfinder-core = {path="../core"}
+gpui = {version="=0.3.0", optional=true}
+gpui_platform = { version = "=0.3.0", optional=true, features=["font-kit","runtime_shaders"] }
+gpui-kit-assets = {version="=1.0.0", optional=true}
+gpui-component = {version="=1.0.0", optional=true}
+laravel-rust = { version = "=0.2.0", default-features = false, features = ["database-sqlite"] }
+laravel_database = {package="laravel-rust-database",version="=0.2.0",features=["database-sqlite"]}
+tokio = {version="1", features=["sync", "rt-multi-thread","macros"]}
+serde = {version="1", features=["derive"]}
+[dev-dependencies]
+tempfile="3"

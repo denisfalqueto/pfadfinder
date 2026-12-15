@@ -1,0 +1,38 @@
+# Pfadfinder
+
+A developer-focused macOS file browser built with Rust, GPUI and Laravel Rust.
+
+Find a project by typing a few letters, check its Git status, and open it in your preferred editor or terminal. Developer storage measures build and dependency folders such as Cargo’s `target`, `node_modules`, Python virtual environments and Xcode DerivedData. Sizes are logical bytes. Moving a folder to Trash also moves everything inside it.
+
+## Build and run
+
+This is an experimental source build tested on Apple Silicon. Install rustup and Xcode with the macOS SDK. The first build needs several GB of temporary space for Rust dependencies.
+
+```sh
+./package.sh
+open "target/Pfadfinder Native.app"
+```
+
+Run `cargo test --workspace --locked` for the standard tests. The packaging script signs locally by default. To preserve macOS permissions across rebuilds, set `PFADFINDER_SIGNING_IDENTITY` to your own Apple Development identity.
+
+## Local data
+
+Pfadfinder scans ~/projects, ~/dev, ~/Developer, ~/Code and ~/src and runs Git status in discovered repositories. Use it with trusted workspaces. Project metadata, app preferences and recent visits live in a local SQLite database. macOS may ask for access when you visit protected folders.
+
+## Using Pfadfinder
+
+Open Settings with ⌘, or from the sidebar to choose a terminal and code editor. Pfadfinder lists supported apps installed in Applications or ~/Applications, plus system apps. Preferences are local to Pfadfinder Native. Search ⌘K by app name or type `terminal` or `editor`. A terminal opens the selected folder or a file’s parent directory. Editors receive the selected file or folder.
+
+The app opens Projects. Use ⌘F to filter projects by name or stack, Return to browse a project, then ⌘F and `ext:rs in:src` to search recursively. Use the mouse Back and Forward buttons, toolbar arrows, or ⌘[ and ⌘] to navigate. Right-click a row to select it and open the ⌘K palette. ⌘K finds actions and indexed developer paths across projects. Use arrows and Return to choose. ⌘R refreshes the snapshot. Select Move to Trash in the command palette, or use ⌘Delete when the filter is empty. Confirm the full path before proceeding. Trashing a project moves its entire folder. Restore items through macOS Trash.
+
+- `native/src/view.rs`, `browser.rs` and `palette.rs` implement the GPUI window, navigation and command palette.
+- `native/src/catalog.rs` boots Laravel Rust and runs the migrations in `native/database/migrations`. The Project and Visit models read the SQLite catalog and recent history from `~/Library/Application Support/de.nick-friedrich.pfadfinder.native/catalog.sqlite`.
+- `native/src/worker.rs` runs Tokio background jobs. Cached projects appear while the file index and Git snapshots rebuild. File paths for the palette stay in memory.
+
+## Benchmarks
+
+See [benchmark notes](benchmarks/README.md) for the release-mode backend timings.
+
+## License
+
+MIT. The compass uses the Lucide icon under the [included license](icons/LICENSE-LUCIDE).

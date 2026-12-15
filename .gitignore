@@ -1,0 +1,8 @@
+target/
+/.native-signing-identity
+.DS_Store
+.env
+.env.*
+*.sqlite*
+*.p12
+*.pem

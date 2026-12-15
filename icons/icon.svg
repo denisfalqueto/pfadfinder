@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Sidebar compass from Lucide. See LICENSE-LUCIDE. -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#1b1e22"/>
+  <g transform="translate(200 200) scale(26)" fill="none" stroke="#7ae1bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/>
+  </g>
+</svg>
