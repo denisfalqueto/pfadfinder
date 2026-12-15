@@ -6,13 +6,13 @@ if [[ -f .native-signing-identity ]]; then
   signing_identity=$(cat .native-signing-identity)
 fi
 signing_identity=${PFADFINDER_SIGNING_IDENTITY:-$signing_identity}
-(cd native && cargo build --locked --target-dir ../target)
+(cd native && cargo build --release --locked --target-dir ../target)
 binary=pfadfinder-native
 product="Pfadfinder Native"
 identifier=de.nick-friedrich.pfadfinder.native
 bundle="target/$product.app/Contents"
 mkdir -p "$bundle/MacOS" "$bundle/Resources" target/Pfadfinder.iconset
-cp "target/debug/$binary" "$bundle/MacOS/Pfadfinder"
+cp "target/release/$binary" "$bundle/MacOS/Pfadfinder"
 for size in 16 32 128 256 512; do
   sips -z "$size" "$size" icons/icon.png --out "target/Pfadfinder.iconset/icon_${size}x${size}.png" >/dev/null
   sips -z "$((size*2))" "$((size*2))" icons/icon.png --out "target/Pfadfinder.iconset/icon_${size}x${size}@2x.png" >/dev/null

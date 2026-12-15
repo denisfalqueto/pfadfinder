@@ -44,11 +44,12 @@ pub fn start(home: PathBuf) -> (UnboundedSender<Request>, UnboundedReceiver<Upda
 }
 
 async fn run(home: PathBuf, mut work: UnboundedReceiver<Request>, output: UnboundedSender<Update>) {
-    let app = match catalog::boot(
-        &home.join("Library/Application Support/de.nick-friedrich.pfadfinder.native"),
-    )
-    .await
-    {
+    let database = home.join("Library/Application Support/de.nick-friedrich.pfadfinder.native");
+    #[cfg(feature = "desktop-bench")]
+    let database = std::env::var_os("PFADFINDER_BENCH_DB")
+        .map(PathBuf::from)
+        .unwrap_or(database);
+    let app = match catalog::boot(&database).await {
         Ok(app) => app,
         Err(e) => {
             let _ = output.send(Update::Error(e.to_string()));

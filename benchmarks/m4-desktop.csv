@@ -1,0 +1,6 @@
+metric,samples,median,min,max
+launch_to_cached_projects_frame_ms,10,228.51,209.25,261.18
+launch_to_scan_complete_frame_ms,10,1327.96,1250.10,1504.23
+keypress_to_results_frame_ms,30,28.21,19.25,35.18
+peak_rss_mib,10,114.33,112.61,114.88
+projects,175,,,

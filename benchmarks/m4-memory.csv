@@ -1,0 +1,3 @@
+app,runs,idle_seconds,idle_rss_mib_median,min,max,webkit_helpers,stripped_binary_mib
+tauri_webview_prototype,5,10,175.7,169.5,208.8,3,21.0
+gpui,5,10,107.6,98.4,112.2,0,41.2

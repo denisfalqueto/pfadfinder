@@ -328,7 +328,9 @@ impl Browser {
     }
 }
 impl Render for Browser {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(feature = "desktop-bench")]
+        crate::metrics::observe(self, _window, cx);
         let title = match &self.page {
             Page::Projects => "Projects".into(),
             Page::Storage => "Developer storage".into(),

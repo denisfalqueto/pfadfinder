@@ -46,7 +46,7 @@ The app opens Projects. Use ⌘F to filter projects by name or stack, Return to 
 
 ## Benchmarks
 
-See [benchmark notes](benchmarks/README.md) for the release-mode backend timings.
+On an M4, Pfadfinder shows cached projects 229 ms after launch, updates palette results 28 ms after a keystroke and idles at 108 MiB, compared with 176 MiB for the earlier WebView prototype. See [benchmark notes](benchmarks/README.md) for methods and limits.
 
 ## License
 
