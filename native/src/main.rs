@@ -1,8 +1,8 @@
-#[cfg(feature = "desktop-bench")]
-mod metrics;
 mod browser;
 mod catalog;
 mod history;
+#[cfg(feature = "desktop-bench")]
+mod metrics;
 mod palette;
 mod settings;
 mod trash;
