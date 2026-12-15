@@ -5,6 +5,8 @@ mod history;
 mod metrics;
 mod palette;
 mod settings;
+#[cfg(feature = "desktop-takes")]
+mod takes;
 mod trash;
 mod view;
 mod worker;
