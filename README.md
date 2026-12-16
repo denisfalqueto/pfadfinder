@@ -42,7 +42,7 @@ On Linux, shortcuts use Ctrl instead of ⌘. Files open with `xdg-open`, Reveal 
 
 ## Local data
 
-Pfadfinder scans ~/projects, ~/dev, ~/Developer, ~/Code and ~/src and runs Git status in discovered repositories. Use it with trusted workspaces. Project metadata, app preferences and recent visits live in a local SQLite database. macOS may ask for access when you visit protected folders.
+By default Pfadfinder scans ~/projects, ~/dev, ~/Developer, ~/Code and ~/src. To scan a different folder, choose it under Projects folder in Settings; Automatic goes back to the defaults. Pfadfinder runs Git status in discovered repositories. Use it with trusted workspaces. Project metadata, app preferences and recent visits live in a local SQLite database. macOS may ask for access when you visit protected folders.
 
 ## Using Pfadfinder
 

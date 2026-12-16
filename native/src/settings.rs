@@ -125,6 +125,8 @@ pub struct Settings {
     pub focus: FocusHandle,
     pub terminal: &'static str,
     pub editor: &'static str,
+    /// Where projects are discovered; `None` scans the default roots in the home folder.
+    pub folder: Option<PathBuf>,
     terminals: Vec<&'static str>,
     editors: Vec<&'static str>,
 }
@@ -142,6 +144,7 @@ impl Settings {
         Self {
             focus: cx.focus_handle(),
             visible: false,
+            folder: None,
             terminal: terminals.first().copied().unwrap_or(TERMINALS[0]),
             editor: editors.first().copied().unwrap_or("VS Code"),
             terminals,
@@ -256,6 +259,107 @@ pub fn launch(name: &str, home: &Path, path: &Path, folder: bool) -> Result<(), 
         .map_err(|e| format!("Could not open {name}. {e}"))
 }
 impl Browser {
+    fn choose_projects_folder(&mut self, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some("Use as projects folder".into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let result = picked.await;
+            this.update(cx, |b, cx| {
+                match result {
+                    Ok(Ok(Some(paths))) => {
+                        if let Some(path) = paths.into_iter().next() {
+                            b.set_projects_folder(Some(path))
+                        }
+                    }
+                    Ok(Ok(None)) | Err(_) => {}
+                    Ok(Err(e)) => b.notice = format!("Could not open the folder picker. {e}"),
+                }
+                cx.notify()
+            })
+            .ok();
+        })
+        .detach();
+    }
+    fn set_projects_folder(&mut self, path: Option<PathBuf>) {
+        if path == self.settings.folder {
+            return;
+        }
+        self.settings.folder = path.clone();
+        self.notice = "Discovering projects…".into();
+        if self.jobs.send(Request::SetFolder(path)).is_err() {
+            self.notice = "Could not save the projects folder".into()
+        }
+    }
+    fn folder_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let (path, hint) = match &self.settings.folder {
+            Some(folder) => (
+                match folder.strip_prefix(&self.home) {
+                    Ok(rest) => format!("~/{}", rest.display()),
+                    Err(_) => folder.display().to_string(),
+                },
+                "Only this folder and its subfolders are scanned.".to_owned(),
+            ),
+            None => (
+                "Automatic".to_owned(),
+                format!(
+                    "Scans {} in your home folder.",
+                    pfadfinder_core::projects::DEFAULT_ROOTS
+                        .map(|r| format!("~/{r}"))
+                        .join(", ")
+                ),
+            ),
+        };
+        let button = |id: &'static str, label: &'static str| {
+            h().id(id)
+                .h(px(32.))
+                .px_3()
+                .rounded_md()
+                .cursor_pointer()
+                .bg(rgb(LINE))
+                .hover(|d| d.bg(rgb(0x374443)))
+                .child(label)
+        };
+        v().gap_2()
+            .child(
+                h().mt_2()
+                    .gap_2()
+                    .child(icon(I::FolderGit, DIM, 16.))
+                    .child("Projects folder"),
+            )
+            .child(
+                h().gap_2()
+                    .child(
+                        h().flex_1()
+                            .min_w_0()
+                            .h(px(32.))
+                            .px_3()
+                            .rounded_md()
+                            .bg(rgb(0x254039))
+                            .text_color(rgb(MINT))
+                            .overflow_hidden()
+                            .child(div().truncate().child(path)),
+                    )
+                    .child(
+                        button("choose-folder", "Choose…")
+                            .on_click(cx.listener(|b, _, _, cx| b.choose_projects_folder(cx))),
+                    )
+                    .when(self.settings.folder.is_some(), |d| {
+                        d.child(
+                            button("automatic-folder", "Automatic").on_click(cx.listener(
+                                |b, _, _, cx| {
+                                    b.set_projects_folder(None);
+                                    cx.notify()
+                                },
+                            )),
+                        )
+                    }),
+            )
+            .child(div().text_color(rgb(DIM)).text_size(px(12.)).child(hint))
+    }
     pub fn toggle_settings(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         if self.commands {
             self.toggle_palette(w, cx)
@@ -285,7 +389,7 @@ impl Browser {
                         div()
                             .text_size(px(17.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child("Preferred apps"),
+                            .child("Settings"),
                     )
                     .child(div().flex_1())
                     .child(
@@ -349,12 +453,11 @@ impl Browser {
                 .child(h().mt_2().gap_2().child(icon(glyph, DIM, 16.)).child(label))
                 .child(choices);
         }
-        panel =
-            panel.child(
-                div().mt_2().text_color(rgb(DIM)).text_size(px(12.)).child(
-                    "Applies to the inspector and quick actions. Changes save automatically.",
-                ),
-            );
+        panel = panel
+            .child(div().mt_2().text_color(rgb(DIM)).text_size(px(12.)).child(
+                "Apps apply to the inspector and quick actions. Changes save automatically.",
+            ))
+            .child(self.folder_section(cx));
         div()
             .track_focus(&self.settings.focus)
             .absolute()

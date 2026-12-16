@@ -129,6 +129,10 @@ impl Browser {
                 self.settings.restore(&t, &e);
                 return;
             }
+            Update::Folder(folder) => {
+                self.settings.folder = folder;
+                return;
+            }
             Update::Hits(q, hits) => {
                 if self.commands && q == self.palette.query {
                     self.palette.hits = hits;

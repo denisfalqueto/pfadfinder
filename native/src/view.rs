@@ -50,16 +50,27 @@ fn style(row: &Row, project: bool) -> (I, u32) {
         (I::FolderGit, 0xbdabfb)
     }
 }
+const FAVORITES: [(&str, &str, I); 7] = [
+    ("Home", "", I::House),
+    ("Desktop", "Desktop", I::Monitor),
+    ("Downloads", "Downloads", I::Download),
+    ("Documents", "Documents", I::FileText),
+    ("Pictures", "Pictures", I::FileImage),
+    ("projects", "projects", I::Folder),
+    ("dev", "dev", I::Folder),
+];
+
 impl Browser {
     fn nav(
         &self,
-        label: &'static str,
+        label: impl Into<SharedString>,
         i: I,
         page: Page,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
+        let label = label.into();
         let active = self.page == page;
-        h().id(label)
+        h().id(label.clone())
             .rounded(px(7.))
             .h(px(35.))
             .px_3()
@@ -99,18 +110,19 @@ impl Browser {
             .child(self.nav("Projects", I::FolderGit, Page::Projects, cx))
             .child(self.nav("Dev storage", I::HardDrive, Page::Storage, cx))
             .child(caption("FAVORITES").pl_3().mt_5().mb_1());
-        for (label, dir, i) in [
-            ("Home", "", I::House),
-            ("Desktop", "Desktop", I::Monitor),
-            ("Downloads", "Downloads", I::Download),
-            ("Documents", "Documents", I::FileText),
-            ("Pictures", "Pictures", I::FileImage),
-            ("projects", "projects", I::Folder),
-            ("dev", "dev", I::Folder),
-        ] {
+        for (label, dir, i) in FAVORITES {
             let p = self.home.join(dir);
             if p.is_dir() {
                 side = side.child(self.nav(label, i, Page::Folder(p), cx));
+            }
+        }
+        if let Some(folder) = &self.settings.folder {
+            let shown = FAVORITES
+                .iter()
+                .any(|(_, dir, _)| self.home.join(dir) == *folder);
+            if !shown && folder.is_dir() {
+                let label = crate::browser::name(folder);
+                side = side.child(self.nav(label, I::Folder, Page::Folder(folder.clone()), cx));
             }
         }
         side.child(div().flex_1())
