@@ -44,7 +44,7 @@ pub fn start(home: PathBuf) -> (UnboundedSender<Request>, UnboundedReceiver<Upda
 }
 
 async fn run(home: PathBuf, mut work: UnboundedReceiver<Request>, output: UnboundedSender<Update>) {
-    let database = home.join("Library/Application Support/de.nick-friedrich.pfadfinder.native");
+    let database = crate::system::data_dir(&home);
     #[cfg(feature = "desktop-bench")]
     let database = std::env::var_os("PFADFINDER_BENCH_DB")
         .map(PathBuf::from)

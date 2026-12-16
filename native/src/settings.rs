@@ -6,6 +6,7 @@ use std::{
     process::Command,
 };
 
+#[cfg(target_os = "macos")]
 const TERMINALS: &[&str] = &[
     "Terminal",
     "Ghostty",
@@ -15,6 +16,7 @@ const TERMINALS: &[&str] = &[
     "Warp",
     "WezTerm",
 ];
+#[cfg(target_os = "macos")]
 const EDITORS: &[&str] = &[
     "VS Code",
     "Zed",
@@ -30,6 +32,33 @@ const EDITORS: &[&str] = &[
     "TextEdit",
 ];
 
+#[cfg(not(target_os = "macos"))]
+const TERMINALS: &[&str] = &[
+    "Ghostty",
+    "Alacritty",
+    "kitty",
+    "WezTerm",
+    "Konsole",
+    "GNOME Terminal",
+    "Ptyxis",
+    "foot",
+    "xterm",
+];
+#[cfg(not(target_os = "macos"))]
+const EDITORS: &[&str] = &[
+    "VS Code",
+    "Zed",
+    "Cursor",
+    "Sublime Text",
+    "Windsurf",
+    "PhpStorm",
+    "RustRover",
+    "WebStorm",
+    "Kate",
+    "GNOME Text Editor",
+];
+
+#[cfg(target_os = "macos")]
 fn app(name: &str, home: &Path) -> Option<PathBuf> {
     let bundle = format!(
         "{}.app",
@@ -48,6 +77,49 @@ fn app(name: &str, home: &Path) -> Option<PathBuf> {
     .map(|dir| dir.join(&bundle))
     .find(|p| p.join("Contents/Info.plist").is_file())
 }
+
+/// Executable names to look for in PATH, most common first.
+#[cfg(not(target_os = "macos"))]
+fn executables(name: &str) -> &'static [&'static str] {
+    match name {
+        "Ghostty" => &["ghostty"],
+        "Alacritty" => &["alacritty"],
+        "kitty" => &["kitty"],
+        "WezTerm" => &["wezterm"],
+        "Konsole" => &["konsole"],
+        "GNOME Terminal" => &["gnome-terminal"],
+        "Ptyxis" => &["ptyxis"],
+        "foot" => &["foot"],
+        "xterm" => &["xterm"],
+        "VS Code" => &["code", "code-oss", "codium", "vscodium"],
+        "Zed" => &["zeditor", "zed", "zedit"],
+        "Cursor" => &["cursor"],
+        "Sublime Text" => &["subl"],
+        "Windsurf" => &["windsurf"],
+        "PhpStorm" => &["phpstorm", "phpstorm.sh"],
+        "RustRover" => &["rustrover", "rustrover.sh"],
+        "WebStorm" => &["webstorm", "webstorm.sh"],
+        "Kate" => &["kate"],
+        "GNOME Text Editor" => &["gnome-text-editor"],
+        _ => &[],
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn app(name: &str, home: &Path) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs: Vec<PathBuf> = std::env::split_paths(&path)
+        .chain([home.join(".local/bin")])
+        .collect();
+    executables(name).iter().find_map(|exe| {
+        dirs.iter().map(|dir| dir.join(exe)).find(|p| {
+            p.metadata()
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        })
+    })
+}
+
 pub struct Settings {
     pub visible: bool,
     pub focus: FocusHandle,
@@ -70,7 +142,7 @@ impl Settings {
         Self {
             focus: cx.focus_handle(),
             visible: false,
-            terminal: terminals.first().copied().unwrap_or("Terminal"),
+            terminal: terminals.first().copied().unwrap_or(TERMINALS[0]),
             editor: editors.first().copied().unwrap_or("VS Code"),
             terminals,
             editors,
@@ -86,6 +158,7 @@ impl Settings {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn launch_command(name: &str, bundle: &Path, target: &Path, folder: bool) -> Command {
     let mut cmd = Command::new("/usr/bin/open");
     let dir = if folder {
@@ -117,6 +190,48 @@ fn launch_command(name: &str, bundle: &Path, target: &Path, folder: bool) -> Com
     }
     cmd
 }
+
+/// Runs the executable directly. Terminals start in the folder; editors receive the target.
+#[cfg(not(target_os = "macos"))]
+fn launch_command(name: &str, exe: &Path, target: &Path, folder: bool) -> Command {
+    let mut cmd = Command::new(exe);
+    let dir = if folder {
+        target
+    } else {
+        target.parent().unwrap_or(target)
+    };
+    if !TERMINALS.contains(&name) {
+        cmd.arg(target);
+        return cmd;
+    }
+    cmd.current_dir(dir);
+    match name {
+        "Ghostty" | "foot" => {
+            let mut arg = std::ffi::OsString::from("--working-directory=");
+            arg.push(dir);
+            cmd.arg(arg);
+        }
+        "WezTerm" => {
+            cmd.args(["start", "--cwd"]).arg(dir);
+        }
+        "kitty" => {
+            cmd.arg("--directory").arg(dir);
+        }
+        "Konsole" => {
+            cmd.arg("--workdir").arg(dir);
+        }
+        "Alacritty" | "GNOME Terminal" | "Ptyxis" => {
+            if name == "Ptyxis" {
+                cmd.arg("--new-window");
+            }
+            cmd.arg("--working-directory").arg(dir);
+        }
+        _ => {}
+    }
+    cmd
+}
+
+#[cfg(target_os = "macos")]
 pub fn launch(name: &str, home: &Path, path: &Path, folder: bool) -> Result<(), String> {
     let bundle = app(name, home)
         .ok_or_else(|| format!("{name} unavailable. Choose another app in Settings."))?;
@@ -131,6 +246,14 @@ pub fn launch(name: &str, home: &Path, path: &Path, folder: bool) -> Result<(), 
             String::from_utf8_lossy(&result.stderr).trim()
         ))
     }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn launch(name: &str, home: &Path, path: &Path, folder: bool) -> Result<(), String> {
+    let exe = app(name, home)
+        .ok_or_else(|| format!("{name} unavailable. Choose another app in Settings."))?;
+    crate::system::detach(&mut launch_command(name, &exe, path, folder))
+        .map_err(|e| format!("Could not open {name}. {e}"))
 }
 impl Browser {
     pub fn toggle_settings(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -248,6 +371,7 @@ impl Browser {
 #[cfg(test)]
 mod tests {
     use super::{EDITORS, Path, TERMINALS, launch_command};
+    #[cfg(target_os = "macos")]
     #[test]
     fn target_paths() {
         let file = Path::new("/tmp/a b/main.rs");
@@ -263,6 +387,22 @@ mod tests {
             );
             let cmd = launch_command(name, Path::new("/Applications/Test.app"), file, true);
             assert_eq!(cmd.get_args().last().unwrap(), file);
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn linux_target_paths() {
+        let file = Path::new("/tmp/a b/main.rs");
+        let dir = file.parent().unwrap();
+        for name in TERMINALS {
+            for (folder, expected) in [(false, dir), (true, file)] {
+                let cmd = launch_command(name, Path::new("/usr/bin/test"), file, folder);
+                assert_eq!(cmd.get_current_dir(), Some(expected), "{name}");
+            }
+        }
+        for name in EDITORS {
+            let cmd = launch_command(name, Path::new("/usr/bin/test"), file, false);
+            assert_eq!(cmd.get_args().last().unwrap(), file, "{name}");
         }
     }
 }

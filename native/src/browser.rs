@@ -7,7 +7,7 @@ use pfadfinder_core::{
     search,
     storage::Artifact,
 };
-use std::{path::PathBuf, process::Command, sync::atomic::Ordering};
+use std::{path::PathBuf, sync::atomic::Ordering};
 
 #[derive(Clone, PartialEq)]
 pub enum Page {
@@ -396,12 +396,12 @@ impl Browser {
                 }
             }
             _ => {
-                let mut open = Command::new("/usr/bin/open");
-                if cmd == "Reveal" {
-                    open.arg("-R");
-                }
-                let path = &row.path;
-                if let Err(e) = open.arg(path).spawn() {
+                let result = if cmd == "Reveal" {
+                    crate::system::reveal(&row.path)
+                } else {
+                    crate::system::open(&row.path)
+                };
+                if let Err(e) = result {
                     self.notice = e.to_string()
                 }
             }
