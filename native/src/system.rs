@@ -4,6 +4,13 @@ use std::{
     process::{Child, Command, Stdio},
 };
 
+/// Label of the shortcut modifier: Command on macOS, Control elsewhere.
+pub const MOD: &str = if cfg!(target_os = "macos") {
+    "⌘"
+} else {
+    "Ctrl+"
+};
+
 /// Folder that holds the SQLite catalog.
 pub fn data_dir(home: &Path) -> PathBuf {
     if cfg!(target_os = "macos") {

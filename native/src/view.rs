@@ -126,7 +126,7 @@ impl Browser {
                     .child(icon(I::Settings, DIM, 15.))
                     .child("Settings")
                     .child(div().flex_1())
-                    .child("⌘,")
+                    .child(format!("{},", crate::system::MOD))
                     .on_click(cx.listener(|b, _, w, cx| b.toggle_settings(w, cx))),
             )
             .child(
@@ -137,7 +137,7 @@ impl Browser {
                     .text_color(rgb(DIM))
                     .child("Quick actions")
                     .child(div().flex_1())
-                    .child("⌘K")
+                    .child(format!("{}K", crate::system::MOD))
                     .id("commands")
                     .cursor_pointer()
                     .on_click(cx.listener(|b, _, w, cx| b.toggle_palette(w, cx))),
@@ -393,7 +393,7 @@ impl Render for Browser {
                             .flex_1()
                             .child(Input::new(&self.input).appearance(false).cleanable(true)),
                     )
-                    .child(caption("⌘F")),
+                    .child(caption(&format!("{}F", crate::system::MOD))),
             );
         let mut center = v().flex_1().min_w_0().px_3().pt_2().child(
             h().px_3()
@@ -451,7 +451,10 @@ impl Render for Browser {
             .border_color(rgb(LINE))
             .child(div().size(px(6.)).rounded_full().bg(rgb(MINT)))
             .child(div().flex_1().truncate().child(self.notice.clone()))
-            .child("↑ ↓  Select      ↵  Open      ⌘R  Refresh");
+            .child(format!(
+                "↑ ↓  Select      ↵  Open      {}R  Refresh",
+                crate::system::MOD
+            ));
         h().items_stretch()
             .size_full()
             .text_size(px(13.))

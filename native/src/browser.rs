@@ -410,8 +410,10 @@ impl Browser {
     }
     pub fn key(&mut self, e: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
-        if self.settings.visible || (k.modifiers.platform && k.key == ",") {
-            match (k.modifiers.platform, k.key.as_str()) {
+        // Command on macOS, Control on Linux.
+        let primary = k.modifiers.secondary(cx);
+        if self.settings.visible || (primary && k.key == ",") {
+            match (primary, k.key.as_str()) {
                 (true, "q") => cx.quit(),
                 (true, ",") | (_, "escape" | "enter") => self.toggle_settings(w, cx),
                 _ => {}
@@ -419,7 +421,7 @@ impl Browser {
             cx.stop_propagation();
             return;
         }
-        if self.commands && !k.modifiers.platform {
+        if self.commands && !primary {
             match k.key.as_str() {
                 "escape" => self.toggle_palette(w, cx),
                 "down" => {
@@ -434,7 +436,7 @@ impl Browser {
             cx.notify();
             return;
         }
-        match (k.modifiers.platform, k.key.as_str()) {
+        match (primary, k.key.as_str()) {
             (true, "backspace" | "delete") if !self.commands && self.query.is_empty() => {
                 self.act("Move to Trash", w, cx)
             }

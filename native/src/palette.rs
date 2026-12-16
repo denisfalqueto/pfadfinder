@@ -150,7 +150,7 @@ impl Browser {
                     self.action_title(t).to_string(),
                     i,
                     if t == "Settings" {
-                        "⌘,".into()
+                        format!("{},", crate::system::MOD)
                     } else if matches!(t, "Projects" | "Developer storage") {
                         "Go to".into()
                     } else {
