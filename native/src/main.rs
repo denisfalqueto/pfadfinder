@@ -16,6 +16,13 @@ use gpui_component::{Root, Theme, ThemeMode};
 use gpui_kit_assets::AllAssets;
 
 fn main() {
+    // Without a display server GPUI starts headless and the app runs with no window.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("WAYLAND_SOCKET").is_none()
+    {
+        eprintln!("Pfadfinder needs a Wayland session: WAYLAND_DISPLAY is not set.");
+        std::process::exit(1);
+    }
     gpui_platform::application()
         .with_assets(AllAssets)
         .run(|cx| {
